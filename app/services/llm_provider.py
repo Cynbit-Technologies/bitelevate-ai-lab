@@ -141,6 +141,7 @@ class LLMService:
                 "Our team is investigating your request."
             )
 
+    
     def generate_rag_response(self, query: str, context: str) -> str:
         """Generate an answer grounded in retrieved knowledge-base sources."""
 
@@ -168,7 +169,7 @@ class LLMService:
                             "Answer using only the provided knowledge-base "
                             "context. Do not invent information. If the "
                             "context does not contain the answer, clearly "
-                            "state that the information is unavailable. "
+                            "state that the information is unavailable."
                         ),
                     },
                     {
@@ -179,31 +180,41 @@ class LLMService:
                         ),
                     },
                 ],
+                timeout=20,
             )
 
             choices = getattr(response, "choices", None)
 
             if not choices:
-                return "The AI provider returned no response."
+                raise ValueError("LLM provider returned no choices.")
 
             message = getattr(choices[0], "message", None)
-
-            if message is None:
-                return "The AI provider returned an invalid response."
-
-            answer = getattr(message, "content", None)
+            answer = getattr(message, "content", None) if message else None
 
             if not isinstance(answer, str) or not answer.strip():
-                return "The AI provider returned an empty response."
+                raise ValueError("LLM provider returned an empty response.")
 
             return answer.strip()
 
         except Exception as exc:
+            error_name = type(exc).__name__.lower()
+
+            if (
+                isinstance(exc, TimeoutError)
+                or "timeout" in error_name
+                or "timeout" in str(exc).lower()
+            ):
+                raise TimeoutError(
+                    "LLM response generation timed out."
+                ) from exc
+
             print(f"RAG generation error: {exc}")
+
             return (
                 "The AI answer service is temporarily unavailable. "
                 "Please consult the retrieved knowledge-base citations."
             )
+
 
 
 # Shared LLM service instance

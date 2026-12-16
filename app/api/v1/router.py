@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.schemas.support import RAGRequest, RAGResponse
+from app.api.v1.endpoints.support import router as support_router
 from app.services.rag_engine import rag_engine
 from typing import List
 
@@ -16,6 +17,7 @@ from app.services.vector_search import mock_text_embedding, cosine_similarity
 from app.core.config import settings
 
 api_router = APIRouter()
+api_router.include_router(support_router)
 
 # Ingest Ticket
 @api_router.post("/tickets", response_model=TicketResponse, tags=["Tickets"])
